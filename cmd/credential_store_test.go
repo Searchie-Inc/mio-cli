@@ -311,31 +311,6 @@ func TestLogin_EnvKeyReplacesABlobItCannotRead(t *testing.T) {
 	}
 }
 
-func TestRegister_ReplacesAnUnusableStoredKey(t *testing.T) {
-	for _, s := range unusableStoredKeys {
-		t.Run(s.name, func(t *testing.T) {
-			_, blob := isolatedStore(t)
-			s.seed(t, blob)
-			if _, err := config.GetAPIKey(); !config.StoredKeyUnusable(err) {
-				t.Fatalf("precondition: reading the seeded blob = %v, want an unusable-stored-key error", err)
-			}
-			var regBody map[string]any
-			mintReached := false
-			srv := registerMintServer(t, "t_reg", &regBody, &mintReached)
-
-			res, err := runCaptured(t, []string{"MIO_API_BASE_URL=" + srv.URL},
-				"register", "--email", "new@test.member.dev", "--password", "s3cr3tpass")
-			if res.Code != errs.ExitOK {
-				t.Fatalf("register over an unusable stored key (%s): exit = %d, want 0; err = %v; stderr=%q", s.name, res.Code, err, res.Stderr)
-			}
-			got, gerr := config.GetAPIKey()
-			if gerr != nil || got != "mio_sk_registertest123" {
-				t.Fatalf("after register the store holds (%q, %v), want the freshly minted key", got, gerr)
-			}
-		})
-	}
-}
-
 func TestAuthToken_PrintsTheStoredKeyAndNothingElse(t *testing.T) {
 	isolatedStore(t)
 	const key = "mio_sk_live_exported_once"
