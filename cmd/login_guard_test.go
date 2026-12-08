@@ -215,46 +215,6 @@ func TestLoginGuard_StoredKeyTheAPIRejectsOrCannotVerify_StillAsks(t *testing.T)
 	}
 }
 
-func TestRegisterGuard_AsksBeforeTheAccountIsCreated(t *testing.T) {
-	seedStoredKey(t, guardOldKey)
-	b := newGuardBackend(t, guardBetaTeam)
-	args := []string{"register", "--email", "n@test.member.dev", "--password", "s3cr3tpass"}
-	res, _ := runResume(t, guardEnv(b), args...)
-	if res.Code != errs.ExitNeedsConfir {
-		t.Fatalf("exit = %d, want %d", res.Code, errs.ExitNeedsConfir)
-	}
-	if b.saw("POST /api/v1/auth/register") {
-		t.Errorf("the account was created before the stored-key question was answered — a refusal now leaves a registered account and no key; requests=%v", b.reqs)
-	}
-	if got := storedKey(t); got != guardOldKey {
-		t.Errorf("stored key = %q, want the old key kept", got)
-	}
-
-	b2 := newGuardBackend(t, guardBetaTeam)
-	res = runContract(t, guardEnv(b2), append(args, "--yes")...)
-	if res.Code != errs.ExitOK || !b2.saw("POST /api/v1/auth/register") {
-		t.Fatalf("with --yes register must proceed: exit=%d requests=%v stderr=%q", res.Code, b2.reqs, res.Stderr)
-	}
-	if b2.sawBearer(guardOldKey) {
-		t.Errorf("register sent the stored key to the API (it documents that it sends no key); requests=%v", b2.reqs)
-	}
-	if got := storedKey(t); got != guardMinted {
-		t.Errorf("stored key = %q, want the minted key", got)
-	}
-}
-
-func TestRegisterGuard_NoStoredKey_Proceeds(t *testing.T) {
-	seedStoredKey(t, "")
-	b := newGuardBackend(t, guardBetaTeam)
-	res := runContract(t, guardEnv(b), "register", "--email", "n@test.member.dev", "--password", "s3cr3tpass")
-	if res.Code != errs.ExitOK {
-		t.Fatalf("exit = %d; stderr=%q", res.Code, res.Stderr)
-	}
-	if !b.saw("POST /api/v1/auth/register") || storedKey(t) != guardMinted {
-		t.Errorf("register must create the account and store the minted key: requests=%v stored=%q", b.reqs, storedKey(t))
-	}
-}
-
 func TestLoginGuard_PastedOrEnvKey(t *testing.T) {
 	t.Run("a different key is confirmed — without sending the STORED key anywhere", func(t *testing.T) {
 		seedStoredKey(t, guardOldKey)
@@ -374,18 +334,6 @@ func TestLoginGuard_PipedYesWithDevNullStdoutDoesNotApprove(t *testing.T) {
 	err = confirmReplaceStoredKey(cmd, b.srv.URL, guardBetaTeam, cmd.InOrStdin(), true)
 	if err == nil || errs.CodeOf(err) != errs.ExitNeedsConfir {
 		t.Fatalf("err = %v, want exit 5 (a real terminal on stdin is required, or --yes)", err)
-	}
-}
-
-func TestRegisterGuard_DoesNotSendTheStoredKeyToTheAPI(t *testing.T) {
-	seedStoredKey(t, guardOldKey)
-	b := newGuardBackend(t, guardBetaTeam)
-	res, _ := runResume(t, guardEnv(b), "register", "--email", "n@test.member.dev", "--password", "s3cr3tpass")
-	if res.Code != errs.ExitNeedsConfir {
-		t.Fatalf("exit = %d, want 5", res.Code)
-	}
-	if b.saw("GET /api/v1/auth/me") {
-		t.Errorf("register looked the stored key up against the API (sending it to %s); requests=%v", b.srv.URL, b.reqs)
 	}
 }
 

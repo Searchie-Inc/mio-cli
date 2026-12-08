@@ -210,22 +210,6 @@ export MIO_API_KEY                # a separate statement: export MIO_API_KEY="$(
 
 `mio auth token` lands in the release after `v0.22.0`.
 
-### `mio register` (create an account)
-
-Don't have an account yet? `mio register` creates one and logs you in in a single step — it mints and stores a key just like `mio login`, so you end up authenticated as the new account (this **replaces** any key already stored — mio keeps ONE key, so it **asks first** when one exists: y/N on a terminal, otherwise exit 5 unless `--yes`, before the account is created).
-
-```sh
-# Interactive: prompts for email, password (typed twice), optional name
-mio register
-
-# Headless (CI / scripting)
-mio register --email you@example.com --password 's3cr3tpass' --first-name Ada --last-name Lovelace
-# …or via env vars
-MIO_EMAIL=you@example.com MIO_PASSWORD='s3cr3tpass' mio register
-```
-
-Your password is never echoed or saved. `--first-name`/`--last-name` are optional; email-format and password rules (min 8 characters) are enforced by the API.
-
 ### Forgot your password?
 
 A platform user (the account `mio login` signs in) who lost their password recovers it from the CLI alone, with no browser:
@@ -524,8 +508,7 @@ Scripts and agents can branch on these stable codes.
 
 | Resource | Available actions |
 |----------|-------------------|
-| `login` / `logout` | Interactive auth. mio keeps ONE stored key: `login` (and `register`) ask first before replacing a key that belongs to a different team or cannot be verified (y/N on a terminal; off a TTY exit 5 unless `--yes`) |
-| `register` | Create a new account (email + password, optional first/last name) and auto-login — interactive, or headless via `--email`/`--password` (or `MIO_EMAIL`/`MIO_PASSWORD`). Replaces any stored key. |
+| `login` / `logout` | Interactive auth. mio keeps ONE stored key: `login` asks first before replacing a key that belongs to a different team or cannot be verified (y/N on a terminal; off a TTY exit 5 unless `--yes`) |
 | `whoami` | Print resolved identity — user, team, hub, api-base, profile, key source |
 | `auth` | `token` — print the stored API key to stdout (`MIO_API_KEY="$(mio auth token)"; export MIO_API_KEY`); exit 3 with empty stdout when none is stored. `forgot-password --email <addr>` / `reset-password --token <token\|link>` — recover a lost platform-user password from the CLI alone (unauthenticated; the new password is prompted for or read from `MIO_PASSWORD`, never on argv; then `mio login`). Release after `v0.24.0` |
 | `config` | `set`, `get`, `list` |
